@@ -8,7 +8,13 @@ import { config } from "./config.mjs";
 import { emit, makeRedis, readLog, redis, releaseJob, reserveJob } from "./events.mjs";
 import { enqueue, jobDir, newId, queuedChunks } from "./pipeline.mjs";
 
-const app = Fastify({ logger: { level: "info" }, trustProxy: true, bodyLimit: 2048 });
+const app = Fastify({
+	logger: { level: "info" },
+	trustProxy: true,
+	bodyLimit: 2048,
+	// Behind a path route the proxy does not strip the prefix, so drop it here.
+	rewriteUrl: (req) => (config.basePath && req.url.startsWith(config.basePath) ? req.url.slice(config.basePath.length) || "/" : req.url),
+});
 await app.register(cors, { origin: config.origins, methods: ["GET", "POST"], maxAge: 600 });
 
 // Behind the tunnel every request comes from the tunnel itself, so the visitor's address is in this header.

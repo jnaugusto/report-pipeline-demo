@@ -16,6 +16,7 @@ services:
     environment:
       REDIS_URL: redis://report-redis:6379
       PORT: "8788"
+      BASE_PATH: ${BASE_PATH:-}
       HOST: 0.0.0.0
     volumes: ["reports:/data"]
     ports: ["127.0.0.1:8788:8788"] # loopback only: the tunnel connects here, nothing else does

@@ -3,6 +3,7 @@ const int = (name, fallback) => Number.parseInt(process.env[name] ?? "", 10) || 
 
 export const config = {
 	port: int("PORT", 8788),
+	basePath: (process.env.BASE_PATH ?? "").replace(/\/$/, ""), // e.g. "/report-demo" when a proxy routes a path of a shared hostname here
 	redisUrl: process.env.REDIS_URL ?? "redis://127.0.0.1:6379",
 	dataDir: process.env.DATA_DIR ?? "./data",
 	// Browsers allowed to call the API. The demo page lives on the portfolio site.

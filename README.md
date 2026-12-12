@@ -4,7 +4,7 @@ A small re-creation of a queue-and-worker PDF report pipeline, with invented cat
 
 **What it does.** A visitor names a catalog, picks a colour theme and a layout, and asks for 50, 150 or 300 pages. The API cuts the report into chunks of 25 pages and puts them on a BullMQ queue. Workers render each chunk with Playwright (one browser per render slot, up to three; the visitor chooses how many to use), a parent job merges the chunks with pdf-lib, and Ghostscript compresses the result. Every step is published as an event, and the page draws them live over Server-Sent Events. A "fault" switch makes one chunk fail once, so the retry is visible; the "old way" mode renders everything in one job with no retry.
 
-**Honest numbers.** On one machine, the queue is not faster than one big render. Measured on a laptop, 150 pages took about 3.7 to 4.1 s through the queue against 2.9 s in one go, and going from one worker to three saved only about 10%, because merging and compressing are done by a single job. The queue's value is live progress, retries and the option to put workers on more machines.
+**Honest numbers.** How much the queue helps depends on the machine. On a 16-core Linux server, 150 pages took about 0.84 s with one worker, 0.47 s with three and 0.70 s as one request (single runs). On a laptop the same report took 3.7 to 4.1 s through the queue against 2.9 s in one go, and extra workers saved only about 10%. Either way, the queue also gives live progress, retries and the option to put workers on more machines.
 
 ## Run it locally
 
@@ -22,7 +22,7 @@ npm test                                                 # builds real reports a
 docker compose up -d --build        # redis + api + worker; the API listens on 127.0.0.1:8788 only
 ```
 
-Point a tunnel (or any reverse proxy) at `http://localhost:8788`. The API reads the visitor's address from `CF-Connecting-IP`, so keep the proxy in front of it.
+Point a tunnel (or any reverse proxy) at `http://localhost:8788`. To serve it under a path of a hostname you already have, set `BASE_PATH=/report-demo` and route that path here. The API reads the visitor's address from `CF-Connecting-IP`, so keep the proxy in front of it.
 
 ## Limits (all in `src/config.mjs`)
 
