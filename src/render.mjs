@@ -59,7 +59,7 @@ const tpl = Handlebars.compile(`
 {{#if (eq kind "products")}}
 <section class="page"><div class="top"><span><b>{{brand}}</b></span><span>{{category}}</span></div>
 <div class="sec"><span class="tag" style="background:hsl({{hue}} 45% 38%)">{{category}}</span><h2>{{#if firstOfSection}}{{category}}{{else}}{{category}}, continued{{/if}}</h2>
-<div class="grid">{{#each products}}<article class="card"><header><svg width="40" height="40" viewBox="0 0 48 48"><polygon points="{{poly badge.sides badge.rotate}}" fill="hsl({{badge.hue}} 55% 52%)"/></svg><div><h3>{{name}}</h3><div class="sku">{{sku}}</div></div></header><p>{{blurb}}</p><table>{{#each specs}}<tr><td>{{this.[0]}}</td><td>{{this.[1]}}</td></tr>{{/each}}</table><div class="price">{{price}}</div></article>{{/each}}</div></div>
+<div class="grid">{{#each products}}<article class="card"><header><svg width="40" height="40" viewBox="0 0 48 48"><polygon points="{{poly badge.sides badge.rotate}}" fill="hsl({{badge.hue}} 55% 52%)"/></svg><div><h3>{{name}}</h3><div class="sku">{{sku}}</div></div></header><p>{{blurb}}</p><table>{{#each specs}}<tr><td>{{this.[0]}}</td><td>{{this.[1]}}</td></tr>{{/each}}</table><div class="price">&#36;{{price}}</div></article>{{/each}}</div></div>
 <div class="foot"><span>Synthetic demo catalog. Not a real product range.</span><span>Page {{pageNo}} of {{totalPages}}</span></div></section>
 {{/if}}
 `);
