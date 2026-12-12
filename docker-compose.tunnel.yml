@@ -1,0 +1,13 @@
+# Optional: when the tunnel (cloudflared) runs in its own container, put the API on that container's
+# network so the tunnel can reach it by name: http://report-demo-api:8788
+#   TUNNEL_NETWORK=<network> docker compose -f docker-compose.yml -f docker-compose.tunnel.yml up -d --build
+services:
+  api:
+    networks:
+      default: {}
+      tunnel:
+        aliases: [report-demo-api]
+networks:
+  tunnel:
+    name: ${TUNNEL_NETWORK}
+    external: true
