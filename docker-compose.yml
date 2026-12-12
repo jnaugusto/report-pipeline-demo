@@ -2,7 +2,7 @@
 # gets low CPU priority (cpu_shares) and hard ceilings, and can never starve the things that matter more.
 name: report-demo
 services:
-  redis:
+  report-redis:
     image: redis:7-alpine
     command: ["redis-server", "--save", "", "--appendonly", "no", "--maxmemory", "96mb", "--maxmemory-policy", "noeviction"]
     restart: unless-stopped
@@ -14,12 +14,12 @@ services:
     command: ["node", "src/api.mjs"]
     restart: unless-stopped
     environment:
-      REDIS_URL: redis://redis:6379
+      REDIS_URL: redis://report-redis:6379
       PORT: "8788"
       HOST: 0.0.0.0
     volumes: ["reports:/data"]
     ports: ["127.0.0.1:8788:8788"] # loopback only: the tunnel connects here, nothing else does
-    depends_on: [redis]
+    depends_on: [report-redis]
     mem_limit: 256m
     cpus: 0.5
 
@@ -29,10 +29,10 @@ services:
     restart: unless-stopped
     stop_grace_period: 60s # let chunks in flight finish on a deploy
     environment:
-      REDIS_URL: redis://redis:6379
+      REDIS_URL: redis://report-redis:6379
       WORKER_SLOTS: "3"
     volumes: ["reports:/data"]
-    depends_on: [redis]
+    depends_on: [report-redis]
     shm_size: 1gb
     mem_limit: 3g
     cpus: 3
