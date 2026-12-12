@@ -73,6 +73,17 @@ try {
 	assert.equal(b.pdfPages, 50);
 	console.log(`blocking 50 pages: ${Date.now() - t1} ms`);
 
+	// Workers control: with one worker, no two chunks are ever rendering at the same time.
+	await sleep(3500);
+	const one = await runJob({ pages: 50, mode: "queued", workers: 1 });
+	let active = 0;
+	for (const e of one.events) {
+		if (e.type === "chunk:start") assert.ok(++active <= 1, "one worker must render one chunk at a time");
+		if (e.type === "chunk:done") active--;
+	}
+	const badWorkers = await fetch(`${base}/jobs`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ pages: 50, mode: "queued", workers: 9 }) });
+	assert.equal(badWorkers.status, 400);
+
 	// Fault switch: the queue retries the failed chunk and still delivers; the one-request way fails outright.
 	await sleep(3500);
 	const f = await runJob({ pages: 50, mode: "queued", fault: true });

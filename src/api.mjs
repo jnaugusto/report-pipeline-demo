@@ -23,7 +23,8 @@ app.get("/health", async (_req, reply) => {
 
 app.post("/jobs", async (req, reply) => {
 	noStore(reply);
-	const { pages, mode, fault = false } = req.body ?? {};
+	const { pages, mode, fault = false, workers = config.slots } = req.body ?? {};
+	if (!Number.isInteger(workers) || workers < 1 || workers > config.slots) return reply.code(400).send({ error: "bad-request" });
 	const design = cleanDesign(req.body?.design);
 	if (!design) return reply.code(400).send({ error: "bad-design" });
 	if (!config.pageChoices.includes(pages) || !["queued", "blocking"].includes(mode) || typeof fault !== "boolean") return reply.code(400).send({ error: "bad-request" });
@@ -37,7 +38,7 @@ app.post("/jobs", async (req, reply) => {
 		return reply.code(429).send({ error: got.reason, retryAfter: got.retryAfter });
 	}
 	try {
-		await enqueue({ id, pages, mode, fault, design });
+		await enqueue({ id, pages, mode, fault, design, workers });
 	} catch (err) {
 		await releaseJob(id);
 		req.log.error(err);

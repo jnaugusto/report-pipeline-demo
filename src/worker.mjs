@@ -13,18 +13,34 @@ const run = promisify(execFile);
 const connection = makeRedis();
 
 // Each in-flight chunk holds a numbered slot, so the demo page can show which worker has which chunk.
-const slots = Array(config.slots).fill(false);
-const takeSlot = () => {
-	const i = slots.indexOf(false);
-	slots[i] = true;
-	return i;
-};
+// Each report may use up to `workers` render slots at once, numbered so the page can show who has what.
+// ponytail: this limit lives in one process. With more than one worker container, move it to Redis.
+const reports = new Map();
+async function takeSlot(id, limit) {
+	let r = reports.get(id);
+	if (!r) reports.set(id, (r = { busy: Array(limit).fill(false), waiting: [] }));
+	for (;;) {
+		const i = r.busy.indexOf(false);
+		if (i !== -1) {
+			r.busy[i] = true;
+			return i;
+		}
+		await new Promise((resolve) => r.waiting.push(resolve));
+	}
+}
+function freeSlot(id, i) {
+	const r = reports.get(id);
+	r.busy[i] = false;
+	const next = r.waiting.shift();
+	if (next) next();
+	else if (!r.busy.includes(true)) reports.delete(id);
+}
 
 const chunkWorker = new Worker(
 	"chunks",
 	async (job) => {
-		const { id, i, from, to, pages, fault, design } = job.data;
-		const slot = takeSlot();
+		const { id, i, from, to, pages, fault, design, workers = config.slots } = job.data;
+		const slot = await takeSlot(id, workers);
 		const started = Date.now();
 		try {
 			await emit(id, { type: "chunk:start", chunk: i, slot, from, to, attempt: job.attemptsMade + 1 });
@@ -42,7 +58,7 @@ const chunkWorker = new Worker(
 			await emit(id, { type: "chunk:failed", chunk: i, slot, attempt: job.attemptsMade + 1, willRetry: job.attemptsMade + 1 < (job.opts.attempts ?? 1), reason: String(err.message) });
 			throw err;
 		} finally {
-			slots[slot] = false;
+			freeSlot(id, slot);
 		}
 	},
 	{ connection, concurrency: config.slots },

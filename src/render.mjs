@@ -77,21 +77,39 @@ export function htmlFor(from, to, totalPages, design = cleanDesign()) {
 	return `<!doctype html><meta charset="utf-8"><style>${css}</style><body style="--brand:${theme.brand};--accent:${theme.accent}">${pages.join("")}</body>`;
 }
 
-// One browser per worker process: pages are cheap, browsers are not.
-let browserPromise;
-export function getBrowser() {
-	browserPromise ??= chromium.launch({ channel: config.chromeChannel, args: ["--no-sandbox", "--disable-dev-shm-usage"] });
-	return browserPromise;
+// One browser per render slot, so chunks really do render side by side instead of queueing inside one browser.
+const browsers = [];
+const free = [];
+const waiting = [];
+const launch = () => chromium.launch({ channel: config.chromeChannel, args: ["--no-sandbox", "--disable-dev-shm-usage"] });
+
+async function acquire() {
+	for (;;) {
+		if (free.length) return free.pop();
+		if (browsers.length < config.slots) {
+			const slot = browsers.push(null) - 1; // reserve the place before the slow launch
+			return (browsers[slot] = await launch());
+		}
+		await new Promise((resolve) => waiting.push(resolve));
+	}
+}
+function release(browser) {
+	free.push(browser);
+	waiting.shift()?.();
+}
+
+// Start every browser up front, so the first visitor does not wait for one.
+export async function getBrowser() {
+	const all = await Promise.all(Array.from({ length: config.slots }, acquire));
+	all.forEach(release);
 }
 export async function closeBrowser() {
-	if (!browserPromise) return;
-	const b = await browserPromise;
-	browserPromise = undefined;
-	await b.close();
+	await Promise.all(browsers.splice(0).map((b) => b?.close()));
+	free.length = 0;
 }
 
 export async function renderPages(from, to, totalPages, design) {
-	const browser = await getBrowser();
+	const browser = await acquire();
 	const page = await browser.newPage();
 	try {
 		// Visitors never supply HTML, and the page needs no network: no scripts, no requests.
@@ -100,5 +118,6 @@ export async function renderPages(from, to, totalPages, design) {
 		return await page.pdf({ format: "A4", printBackground: true, preferCSSPageSize: true });
 	} finally {
 		await page.close();
+		release(browser);
 	}
 }

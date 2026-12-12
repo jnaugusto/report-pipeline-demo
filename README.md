@@ -2,9 +2,9 @@
 
 A small re-creation of a queue-and-worker PDF report pipeline, with invented catalog data. It backs the live demo on jnaugusto.com. It is not the Logmaster system and uses none of its code or data.
 
-**What it does.** A visitor asks for 50, 150 or 300 pages. The API cuts the report into chunks of 25 pages and puts them on a BullMQ queue. Workers render each chunk with Playwright (one shared browser, three slots), a parent job merges the chunks with pdf-lib, and Ghostscript compresses the result. Every step is published as an event, and the page draws them live over Server-Sent Events. A "fault" switch makes one chunk fail once, so the retry is visible; the "old way" mode renders everything in one job with no retry.
+**What it does.** A visitor names a catalog, picks a colour theme and a layout, and asks for 50, 150 or 300 pages. The API cuts the report into chunks of 25 pages and puts them on a BullMQ queue. Workers render each chunk with Playwright (one browser per render slot, up to three; the visitor chooses how many to use), a parent job merges the chunks with pdf-lib, and Ghostscript compresses the result. Every step is published as an event, and the page draws them live over Server-Sent Events. A "fault" switch makes one chunk fail once, so the retry is visible; the "old way" mode renders everything in one job with no retry.
 
-**Honest numbers.** On one machine, chunking is not faster than one big render (150 pages: about 3.3 s queued against 2.9 s in one go). The queue's value is live progress, retries and the option to add workers.
+**Honest numbers.** On one machine, the queue is not faster than one big render. Measured on a laptop, 150 pages took about 3.7 to 4.1 s through the queue against 2.9 s in one go, and going from one worker to three saved only about 10%, because merging and compressing are done by a single job. The queue's value is live progress, retries and the option to put workers on more machines.
 
 ## Run it locally
 
@@ -26,4 +26,4 @@ Point a tunnel (or any reverse proxy) at `http://localhost:8788`. The API reads 
 
 ## Limits (all in `src/config.mjs`)
 
-Page counts are a fixed list, the "old way" is capped at 150 pages, each visitor gets one report at a time with a 20 s cooldown, at most 3 reports run in total, the queue holds at most 60 chunks, and finished files are deleted after 15 minutes. Templates and data live on the server: visitors send only a size, a mode and a switch, never HTML.
+Page counts are a fixed list, the "old way" is capped at 150 pages, each visitor gets one report at a time with a 20 s cooldown, at most 3 reports run in total, the queue holds at most 60 chunks, and finished files are deleted after 15 minutes. Templates and data live on the server: visitors send a size, a mode, a worker count, a switch and a small design (a name limited to letters, numbers and a few punctuation marks, one of four themes, one of two layouts), never HTML.
