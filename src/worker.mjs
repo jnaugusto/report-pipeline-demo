@@ -23,7 +23,7 @@ const takeSlot = () => {
 const chunkWorker = new Worker(
 	"chunks",
 	async (job) => {
-		const { id, i, from, to, pages, fault, mode } = job.data;
+		const { id, i, from, to, pages, fault, design } = job.data;
 		const slot = takeSlot();
 		const started = Date.now();
 		try {
@@ -33,7 +33,7 @@ const chunkWorker = new Worker(
 				throw new Error("simulated fault");
 			}
 			const pdf = await Promise.race([
-				renderPages(from, to, pages),
+				renderPages(from, to, pages, design),
 				new Promise((_, reject) => setTimeout(() => reject(new Error("chunk timed out")), config.jobTimeoutMs)),
 			]);
 			await writeFile(path.join(jobDir(id), `chunk-${String(i).padStart(3, "0")}.pdf`), pdf);

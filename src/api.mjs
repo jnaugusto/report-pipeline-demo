@@ -3,11 +3,12 @@ import Fastify from "fastify";
 import { createReadStream } from "node:fs";
 import { readdir, rm, stat } from "node:fs/promises";
 import path from "node:path";
+import { cleanDesign, LAYOUTS, THEMES } from "./catalog.mjs";
 import { config } from "./config.mjs";
 import { emit, makeRedis, readLog, redis, releaseJob, reserveJob } from "./events.mjs";
 import { enqueue, jobDir, newId, queuedChunks } from "./pipeline.mjs";
 
-const app = Fastify({ logger: { level: "info" }, trustProxy: true, bodyLimit: 1024 });
+const app = Fastify({ logger: { level: "info" }, trustProxy: true, bodyLimit: 2048 });
 await app.register(cors, { origin: config.origins, methods: ["GET", "POST"], maxAge: 600 });
 
 // Behind the tunnel every request comes from the tunnel itself, so the visitor's address is in this header.
@@ -17,12 +18,14 @@ const noStore = (reply) => reply.header("Cache-Control", "no-store");
 app.get("/health", async (_req, reply) => {
 	noStore(reply);
 	const [active, chunks] = await Promise.all([redis.zcard("active"), queuedChunks()]);
-	return { ok: true, activeJobs: active, maxActiveJobs: config.maxActiveJobs, queuedChunks: chunks, slots: config.slots, pageChoices: config.pageChoices, chunkPages: config.chunkPages };
+	return { ok: true, activeJobs: active, maxActiveJobs: config.maxActiveJobs, queuedChunks: chunks, slots: config.slots, pageChoices: config.pageChoices, chunkPages: config.chunkPages, themes: THEMES, layouts: Object.keys(LAYOUTS) };
 });
 
 app.post("/jobs", async (req, reply) => {
 	noStore(reply);
 	const { pages, mode, fault = false } = req.body ?? {};
+	const design = cleanDesign(req.body?.design);
+	if (!design) return reply.code(400).send({ error: "bad-design" });
 	if (!config.pageChoices.includes(pages) || !["queued", "blocking"].includes(mode) || typeof fault !== "boolean") return reply.code(400).send({ error: "bad-request" });
 	if (mode === "blocking" && pages > config.blockingMaxPages) return reply.code(400).send({ error: "too-many-pages-for-blocking", max: config.blockingMaxPages });
 	if ((await queuedChunks()) >= config.maxQueuedChunks) return reply.code(429).send({ error: "busy" });
@@ -34,7 +37,7 @@ app.post("/jobs", async (req, reply) => {
 		return reply.code(429).send({ error: got.reason, retryAfter: got.retryAfter });
 	}
 	try {
-		await enqueue({ id, pages, mode, fault });
+		await enqueue({ id, pages, mode, fault, design });
 	} catch (err) {
 		await releaseJob(id);
 		req.log.error(err);

@@ -23,8 +23,26 @@ const SENTENCES = [
 	"Clear markings make the size and grade easy to check at a glance.",
 ];
 
-export const PRODUCTS_PER_PAGE = 6;
-export const BRAND = "Harbor & Pine Supply";
+export const DEFAULT_TITLE = "Harbor & Pine Supply";
+
+// What a visitor may choose. Anything else is rejected by the API: visitors never send HTML or CSS.
+export const THEMES = {
+	harbor: { brand: "#0f4c5c", accent: "#e9c46a" },
+	ember: { brand: "#4a2419", accent: "#f4a261" },
+	meadow: { brand: "#26473a", accent: "#cfe38a" },
+	plum: { brand: "#3b2a55", accent: "#f2b5d4" },
+};
+export const LAYOUTS = { grid: 6, list: 4 }; // products per page
+const TITLE = /^[\p{L}\p{N}][\p{L}\p{N} &'.-]{1,27}$/u;
+
+export function cleanDesign(input = {}) {
+	if (typeof input !== "object" || input === null) return null;
+	const title = input.title === undefined ? DEFAULT_TITLE : String(input.title).trim();
+	const theme = input.theme ?? "harbor";
+	const layout = input.layout ?? "grid";
+	if (!TITLE.test(title) || !Object.hasOwn(THEMES, theme) || !Object.hasOwn(LAYOUTS, layout)) return null;
+	return { title, theme, layout };
+}
 
 function rng(seed) {
 	let a = seed >>> 0;
@@ -67,10 +85,11 @@ function product(pageNo, slot, category) {
 	};
 }
 
-export function pageData(pageNo, totalPages) {
+export function pageData(pageNo, totalPages, design = cleanDesign()) {
+	const BRAND = design.title;
 	if (pageNo === 1) return { kind: "cover", brand: BRAND, totalPages };
 	if (pageNo === 2) return { kind: "contents", brand: BRAND, pageNo, totalPages, sections: layout(totalPages) };
 	const category = layout(totalPages).find((c) => pageNo >= c.from && pageNo <= c.to) ?? CATEGORIES[0];
-	const products = Array.from({ length: PRODUCTS_PER_PAGE }, (_, i) => product(pageNo, i, category));
-	return { kind: "products", brand: BRAND, pageNo, totalPages, category: category.name, hue: category.hue, firstOfSection: pageNo === category.from, products };
+	const products = Array.from({ length: LAYOUTS[design.layout] }, (_, i) => product(pageNo, i, category));
+	return { kind: "products", brand: BRAND, pageNo, totalPages, category: category.name, hue: category.hue, firstOfSection: pageNo === category.from, layout: design.layout, products };
 }

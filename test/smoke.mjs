@@ -45,7 +45,7 @@ async function runJob(body) {
 
 try {
 	const t0 = Date.now();
-	const q = await runJob({ pages: 50, mode: "queued" });
+	const q = await runJob({ pages: 50, mode: "queued", design: { title: "Tita Nena's Hardware", theme: "ember", layout: "list" } });
 	const queuedMs = Date.now() - t0;
 	assert.equal(q.pdfPages, 50);
 	const starts = q.events.filter((e) => e.type === "chunk:start");
@@ -62,6 +62,10 @@ try {
 	assert.equal(bad.status, 400);
 	const tooMany = await fetch(`${base}/jobs`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ pages: 300, mode: "blocking" }) });
 	assert.equal(tooMany.status, 400, "blocking mode is capped");
+	for (const design of [{ title: "<script>alert(1)</script>" }, { theme: "nope" }, { layout: "x" }, { title: "x".repeat(40) }, "str"]) {
+		const r = await fetch(`${base}/jobs`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ pages: 50, mode: "queued", design }) });
+		assert.equal(r.status, 400, `design ${JSON.stringify(design)} should be rejected`);
+	}
 
 	await sleep(3500);
 	const t1 = Date.now();
