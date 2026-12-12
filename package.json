@@ -1,0 +1,24 @@
+{
+	"name": "report-pipeline-demo",
+	"version": "1.0.0",
+	"private": true,
+	"type": "module",
+	"description": "A small re-creation of a queue-and-worker PDF report pipeline, with synthetic catalog data. Portfolio demo.",
+	"scripts": {
+		"api": "node src/api.mjs",
+		"worker": "node src/worker.mjs",
+		"test": "node test/smoke.mjs"
+	},
+	"engines": {
+		"node": ">=22"
+	},
+	"dependencies": {
+		"@fastify/cors": "^11.4.3",
+		"bullmq": "^6.7.14",
+		"fastify": "^5.12.9",
+		"handlebars": "^4.7.10",
+		"ioredis": "^6.1.1",
+		"pdf-lib": "^1.17.1",
+		"playwright-core": "^1.66.0"
+	}
+}
