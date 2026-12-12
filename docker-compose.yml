@@ -9,7 +9,7 @@ services:
     mem_limit: 160m
     cpus: 0.5
 
-  api:
+  report-api:
     build: .
     command: ["node", "src/api.mjs"]
     restart: unless-stopped
@@ -24,7 +24,7 @@ services:
     mem_limit: 256m
     cpus: 0.5
 
-  worker:
+  report-worker:
     build: .
     command: ["node", "src/worker.mjs"]
     restart: unless-stopped

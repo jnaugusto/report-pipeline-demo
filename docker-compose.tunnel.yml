@@ -2,7 +2,7 @@
 # network so the tunnel can reach it by name: http://report-demo-api:8788
 #   TUNNEL_NETWORK=<network> docker compose -f docker-compose.yml -f docker-compose.tunnel.yml up -d --build
 services:
-  api:
+  report-api:
     networks:
       default: {}
       tunnel:
