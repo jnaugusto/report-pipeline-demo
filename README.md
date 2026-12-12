@@ -26,4 +26,4 @@ Point a tunnel (or any reverse proxy) at `http://localhost:8788`. To serve it un
 
 ## Limits (all in `src/config.mjs`)
 
-Page counts are a fixed list, the "old way" is capped at 150 pages, each visitor gets one report at a time with a 20 s cooldown, at most 3 reports run in total, the queue holds at most 60 chunks, and finished files are deleted after 15 minutes. Templates and data live on the server: visitors send a size, a mode, a worker count, a switch and a small design (a name limited to letters, numbers and a few punctuation marks, one of four themes, one of two layouts), never HTML.
+Page counts are a fixed list, the "old way" is capped at 150 pages, each visitor gets one report at a time with a 5 s cooldown, at most 3 reports run in total, the queue holds at most 60 chunks, and finished files are deleted after 15 minutes. Templates and data live on the server: visitors send a size, a mode, a worker count, a switch and a small design (a name limited to letters, numbers and a few punctuation marks, one of four themes, one of two layouts), never HTML.

@@ -18,7 +18,7 @@ export const config = {
 	slots: int("WORKER_SLOTS", 3), // chunks rendered at the same time, sharing one browser
 	maxActiveJobs: int("MAX_ACTIVE_JOBS", 3), // whole demo, all visitors
 	maxQueuedChunks: int("MAX_QUEUED_CHUNKS", 60),
-	ipCooldownSeconds: int("IP_COOLDOWN_SECONDS", 20),
+	ipCooldownSeconds: int("IP_COOLDOWN_SECONDS", 5),
 	jobTimeoutMs: int("JOB_TIMEOUT_MS", 120_000),
 	fileTtlSeconds: int("FILE_TTL_SECONDS", 900),
 	eventTtlSeconds: 900,
